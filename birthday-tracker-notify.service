@@ -5,6 +5,6 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-WorkingDirectory=/home/alex/git/birthday-tracker
-EnvironmentFile=/home/alex/git/birthday-tracker/.env
-ExecStart=/home/alex/.bun/bin/bun run /home/alex/git/birthday-tracker/src/notify.ts
+# Runs inside the birthday-tracker container so notifications use the same
+# code, env (VAPID keys) and DB as the server. Requires passwordless sudo.
+ExecStart=/usr/bin/sudo -n /usr/bin/docker exec birthday-tracker bun run src/notify.ts

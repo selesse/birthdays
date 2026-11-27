@@ -22,19 +22,28 @@ bun run dev        # http://localhost:3000
 
 ### Deploying
 
-Copy `.env.example` to `.env` and fill it in:
+Every push to `main` runs `.github/workflows/deploy.yml`:
 
-```bash
-# .env
-DEPLOY_HOST=user@your-server.example.com
-DEPLOY_PATH=/home/user/git/birthdays
-PORT=3000
-```
+- **`pages`** checks formatting, runs the tests, and publishes the static
+  build to GitHub Pages.
+- **`image`** (only if `pages` passes) builds the server as an arm64 Docker
+  image and pushes it to `ghcr.io/selesse/birthdays:latest`.
 
-Then deploy:
+On `raspberrypi2`, the container is defined in the `home-logs` repo's
+`docker-compose.raspberrypi2.yml`, and Watchtower there pulls new images every
+5 minutes. The DB and `.env` (`PORT`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`)
+stay on the Pi in `~/git/birthday-tracker`, mounted into the container.
+
+Daily push notifications come from `birthday-tracker-notify.timer`, a systemd
+user timer on the Pi that runs `src/notify.ts` inside the container at 08:00.
+
+To deploy immediately instead of waiting for Watchtower (after the `image`
+job finishes), or to install changes to the notify timer:
 
 ```bash
 script/deploy
 ```
 
-This rsyncs the project, installs dependencies, and restarts the systemd user service on the remote host. The service file (`birthday-tracker.service`) is installed automatically on first deploy.
+It reads `DEPLOY_HOST` and `DEPLOY_PATH` from a local `.env` (see
+`.env.example`), backs up the server's DB, installs the notify timer, and
+pulls and restarts the container.
