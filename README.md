@@ -24,10 +24,11 @@ bun run dev        # http://localhost:3000
 
 Every push to `main` runs `.github/workflows/deploy.yml`:
 
-- **`pages`** checks formatting, runs the tests, and publishes the static
-  build to GitHub Pages.
-- **`image`** (only if `pages` passes) builds the server as an arm64 Docker
-  image and pushes it to `ghcr.io/selesse/birthdays:latest`.
+- **`check`** checks formatting and runs the tests. The two deploy jobs only
+  run if it passes.
+- **`pages`** publishes the static build to GitHub Pages.
+- **`image`** builds the server as an arm64 Docker image and pushes it to
+  `ghcr.io/selesse/birthdays:latest`.
 
 On `raspberrypi2`, the container is defined in the `home-logs` repo's
 `docker-compose.raspberrypi2.yml`, and Watchtower there pulls new images every

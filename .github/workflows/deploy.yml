@@ -6,9 +6,23 @@ concurrency:
   group: deploy
   cancel-in-progress: true
 jobs:
-  # Static, localStorage-backed build → GitHub Pages. Also runs the format
-  # check and tests, which gate the image below.
+  # Gates both deploys below, so a flaky Pages deploy can't block the image.
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bun run format:check
+      - run: bun test
+
+  # Static, localStorage-backed build → GitHub Pages
   pages:
+    needs: check
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -23,8 +37,6 @@ jobs:
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
-      - run: bun run format:check
-      - run: bun test
       - run: bun run build:static
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
@@ -36,7 +48,7 @@ jobs:
   # Self-hosted server image → ghcr.io, picked up by Watchtower on
   # raspberrypi2. Built natively on an arm64 runner to match the Pi.
   image:
-    needs: pages
+    needs: check
     runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
